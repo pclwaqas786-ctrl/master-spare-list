@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Spare List — RM Electrical | Naveena Group</title>
+<meta name="description" content="Naveena Steel Rolling Mill — Electrical spare parts master list. Live from Google Sheets. Search, filter and check stock & PR status.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232D3949'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='18' font-weight='bold' fill='%23C9A227' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <div class="brand-mark">N</div>
+      <div class="brand-text">
+        <div class="brand-name">NAVEENA <span>GROUP</span></div>
+        <div class="brand-sub">Master Spare List — RM Electrical</div>
+      </div>
+    </div>
+    <div class="search-box">
+      <svg class="search-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input id="search" type="search" placeholder="Search description or item code…" autocomplete="off" aria-label="Search spare parts">
+      <button id="clearSearch" class="clear-btn" title="Clear search" hidden>&times;</button>
+    </div>
+    <div class="live-pill" id="livePill" title="Data source">
+      <span class="dot" id="liveDot"></span><span id="liveText">Loading…</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Rolling Mill — Electrical Spares</h1>
+      <p class="hero-sub">One master list for every electrical spare in the rolling mill. Stock, locator and PR status — live from the Google Sheet. This page only reads the sheet; it never changes it.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-gold" href="Chart_of_Inventory_CLEANED_02Dec2026.xlsx" download>Download cleaned Chart (Excel)</a>
+      <button class="btn btn-outline" id="refreshBtn" type="button">Refresh data</button>
+    </div>
+  </section>
+
+  <section class="cards" id="cards" aria-label="Summary">
+    <button class="card" data-filter="all" type="button">
+      <span class="card-label">Total items</span><span class="card-num" id="cTotal">—</span>
+      <span class="card-hint">Show all</span>
+    </button>
+    <button class="card" data-filter="in" type="button">
+      <span class="card-label">In stock</span><span class="card-num ok" id="cIn">—</span>
+      <span class="card-hint">Qty 5 or more</span>
+    </button>
+    <button class="card" data-filter="low" type="button">
+      <span class="card-label">Low stock</span><span class="card-num warn" id="cLow">—</span>
+      <span class="card-hint">Qty under 5</span>
+    </button>
+    <button class="card" data-filter="out" type="button">
+      <span class="card-label">Out of stock</span><span class="card-num bad" id="cOut">—</span>
+      <span class="card-hint">Qty 0</span>
+    </button>
+    <button class="card" data-filter="pr-needed" type="button">
+      <span class="card-label">PR needed</span><span class="card-num bad" id="cPrNeeded">—</span>
+      <span class="card-hint">Needs a purchase request</span>
+    </button>
+    <button class="card" data-filter="pr-done" type="button">
+      <span class="card-label">PR done</span><span class="card-num info" id="cPrDone">—</span>
+      <span class="card-hint">Approved &amp; received</span>
+    </button>
+    <button class="card" data-filter="pr-pending" type="button">
+      <span class="card-label">PR pending</span><span class="card-num warn" id="cPrPending">—</span>
+      <span class="card-hint">Approved, awaiting receipt</span>
+    </button>
+  </section>
+
+  <section class="filters" aria-label="Filters">
+    <label class="fld">Category
+      <select id="fCategory">
+        <option value="all">All categories</option>
+        <option>Electrical</option><option>Refractory</option>
+        <option>Mechanical</option><option>Raw Material</option><option>General</option>
+      </select>
+    </label>
+    <label class="fld">Equipment area
+      <select id="fTab">
+        <option value="all">All areas</option>
+      </select>
+    </label>
+    <label class="fld">PR status
+      <select id="fStatus">
+        <option value="all">All statuses</option>
+        <option>Stock OK</option><option>PR Needed</option>
+        <option>PR Done</option><option>PR Pending</option>
+      </select>
+    </label>
+    <label class="fld">Stock level
+      <select id="fStock">
+        <option value="all">Any quantity</option>
+        <option value="in">In stock (5+)</option>
+        <option value="low">Low stock (under 5)</option>
+        <option value="out">Out of stock (0)</option>
+      </select>
+    </label>
+    <label class="fld">Sort by
+      <select id="fSort">
+        <option value="desc-asc">Description (A–Z)</option>
+        <option value="qty-desc">Quantity (high → low)</option>
+        <option value="qty-asc">Quantity (low → high)</option>
+        <option value="status">PR status</option>
+      </select>
+    </label>
+    <span class="result-count" id="resultCount"></span>
+  </section>
+
+  <section class="table-card">
+    <div class="table-wrap">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th data-sort="desc">Description</th>
+            <th data-sort="code">Item code</th>
+            <th data-sort="cat">Category</th>
+            <th data-sort="qty" class="num">On hand</th>
+            <th>Locator</th>
+            <th>Area</th>
+            <th data-sort="status">PR status</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr class="loading-row"><td colspan="7">Loading the master list…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager" id="pager"></div>
+  </section>
+
+  <section class="notes">
+    <div class="note">
+      <strong>How stock is counted.</strong> The Chart of Inventory lists the same item code once per store location. This page adds those rows together, so the quantity shown is the true total across all locations, and every locator is listed.
+    </div>
+    <div class="note">
+      <strong>How PR status is decided.</strong> Quantity 5 or more = <em>Stock OK</em>. Below 5, the item is looked up in the PR sheet: “Approved &amp; Received” = <em>PR Done</em>, “Approved &amp; Pending” = <em>PR Pending</em>, otherwise <em>PR Needed</em>.
+    </div>
+    <div class="note">
+      <strong>Daily update.</strong> The store’s Chart is pasted into the sheet every day. Use the <a href="Chart_of_Inventory_CLEANED_02Dec2026.xlsx" download>cleaned Chart (Excel)</a> as the paste source so duplicates do not come back.
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <span>Naveena Group · E&amp;I Department — Rolling Mill</span>
+    <span id="updatedAt"></span>
+    <span>Data: <a href="https://docs.google.com/spreadsheets/d/1JeJnZPkDVePPoTe5A3aVmeb1mZMYFBFcdzAwMPOxFg4/edit" target="_blank" rel="noopener">Master Spare List RM-Elec (Google Sheet, read-only)</a></span>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
