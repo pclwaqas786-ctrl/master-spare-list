@@ -85,7 +85,7 @@ function gviz(sheetId, sheet, headers, tq) {
       delete pending[id];
       if (s.parentNode) s.parentNode.removeChild(s);
       reject(new Error('gviz timeout: ' + sheet));
-    }, 25000);
+    }, 60000);
     pending[id] = { resolve: resolve, reject: reject, script: s, timer: timer };
     s.onerror = function () {
       delete pending[id]; clearTimeout(timer);
