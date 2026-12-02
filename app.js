@@ -219,34 +219,63 @@ function setLivePill() {
   }
 }
 
-/* ---------- equipment-tab membership (background, non-blocking) ---------- */
-function loadTabMembership() {
-  var CONC = 6, idx = 0, done = 0;
+/* ---------- equipment-tab membership ---------- */
+/* Primary source: precomputed tab-membership.json (built from the live sheet,
+   ships with the site, loads instantly). Live gviz refresh runs in the
+   background and updates the counts if the sheet changed. */
+function upsertTabOption(display, count) {
   var sel = document.getElementById('fTab');
+  var opt = null;
+  for (var i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === display) { opt = sel.options[i]; break; }
+  }
+  if (!opt) {
+    opt = document.createElement('option');
+    opt.value = display;
+    sel.appendChild(opt);
+  }
+  opt.textContent = display + ' (' + count + ')';
+}
+function applyTabCodes(display, codes) {
+  // Count only codes that are in the current item list; add them to the area map.
+  var itemCodes = new Set();
+  state.items.forEach(function (it) { itemCodes.add(it.code); });
+  var inItems = 0;
+  codes.forEach(function (code) {
+    if (!itemCodes.has(code)) return;
+    inItems++;
+    var s = state.areaMap.get(code);
+    if (!s) { s = new Set(); state.areaMap.set(code, s); }
+    s.add(display);
+  });
+  if (inItems > 0) upsertTabOption(display, inItems);
+  return inItems;
+}
+function loadTabMembership() {
+  // 1. Precomputed file first (instant, reliable).
+  fetch('tab-membership.json').then(function (res) {
+    if (!res.ok) throw new Error('no tab file');
+    return res.json();
+  }).then(function (data) {
+    var tabs = data.tabs || {};
+    Object.keys(tabs).forEach(function (display) {
+      applyTabCodes(display, tabs[display] || []);
+    });
+    render();
+  }).catch(function () { /* no precomputed file; live refresh below is the only source */ });
+  // 2. Live refresh in the background (updates counts if the sheet changed).
+  var CONC = 6, idx = 0, done = 0;
   function next() {
     if (idx >= TABS.length) return;
     var t = TABS[idx++];
     var headers = (t[0] === 'Sheet30') ? 0 : 1; // Sheet30 has no header row in the original
     gviz(SHEET_ID, t[0], headers, 'select ' + t[2]).then(function (table) {
-      var codes = new Set();
+      var codes = [];
       (table.rows || []).forEach(function (r) {
         var v = (cellVal(r, 0) || '').toString().trim();
-        if (v && v.toLowerCase().indexOf('need') === -1 && v.toLowerCase().indexOf('item code') === -1) codes.add(v);
+        if (v && v.toLowerCase().indexOf('need') === -1 && v.toLowerCase().indexOf('item code') === -1) codes.push(v);
       });
-      var count = 0;
-      state.items.forEach(function (it) {
-        if (codes.has(it.code)) {
-          var s = state.areaMap.get(it.code);
-          if (!s) { s = new Set(); state.areaMap.set(it.code, s); }
-          s.add(t[1]);
-          count++;
-        }
-      });
-      if (count > 0) {
-        var opt = document.createElement('option');
-        opt.value = t[1]; opt.textContent = t[1] + ' (' + count + ')';
-        sel.appendChild(opt);
-      }
+      applyTabCodes(t[1], codes);
     }).catch(function () { /* tab unreadable: skip silently */ })
       .finally(function () {
         done++; state.tabLoaded = done;
