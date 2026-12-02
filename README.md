@@ -43,6 +43,7 @@ view with search, filters, stock levels and PR status — on desktop and phone.
 | `styles.css` | Naveena navy `#2D3949` + gold styling |
 | `app.js` | All logic — gviz JSONP, dedupe, PR status, filters, pagination |
 | `chart-snapshot.json` | Cached copy of the cleaned Chart (fallback if live fetch fails) |
+| `tab-membership.json` | Which item codes belong to which equipment tab (precomputed from the live sheet; the filter loads instantly, then a live refresh updates it) |
 | `Chart_of_Inventory_CLEANED_02Dec2026.xlsx` | Cleaned Chart — also the daily paste source for the store's Chart |
 | `README.md` | This file |
 
