@@ -45,7 +45,8 @@ var TABS = [
 ];
 
 var state = {
-  items: [],          // {code, desc, qty, loc, cat, status, areas:Set}
+  items: [],          // {code, desc, qty, loc, cat, status}
+  areaMap: new Map(), // item code -> Set of equipment-area display names (survives item swaps)
   source: 'loading',  // 'live' | 'cached'
   updatedAt: null,
   tabLoaded: 0,
@@ -136,7 +137,7 @@ function buildItems(chartRows, prMap) {
     var loc = (cellVal(r, 3) || '').toString().trim();
     var it = byCode.get(code);
     if (!it) {
-      it = { code: code, desc: desc, qty: 0, locs: [], cat: '', status: '', areas: new Set() };
+      it = { code: code, desc: desc, qty: 0, locs: [], cat: '', status: '' };
       byCode.set(code, it);
     }
     it.qty += qty;
@@ -179,7 +180,7 @@ function loadSnapshot() {
       return {
         code: String(r[0]), desc: String(r[1] || ''), qty: qty,
         loc: String(r[3] || ''), cat: String(r[4] || 'General'),
-        status: status, areas: new Set()
+        status: status
       };
     });
     state.items = items;
@@ -234,7 +235,12 @@ function loadTabMembership() {
       });
       var count = 0;
       state.items.forEach(function (it) {
-        if (codes.has(it.code)) { it.areas.add(t[1]); count++; }
+        if (codes.has(it.code)) {
+          var s = state.areaMap.get(it.code);
+          if (!s) { s = new Set(); state.areaMap.set(it.code, s); }
+          s.add(t[1]);
+          count++;
+        }
       });
       if (count > 0) {
         var opt = document.createElement('option');
@@ -261,7 +267,10 @@ function filtered() {
   var q = state.q.trim().toLowerCase();
   var out = state.items.filter(function (it) {
     if (state.cat !== 'all' && it.cat !== state.cat) return false;
-    if (state.tab !== 'all' && !it.areas.has(state.tab)) return false;
+    if (state.tab !== 'all') {
+      var areas = state.areaMap.get(it.code);
+      if (!areas || !areas.has(state.tab)) return false;
+    }
     if (state.status !== 'all' && it.status !== state.status) return false;
     if (state.stock !== 'all' && stockLevel(it) !== state.stock) return false;
     if (q && it.desc.toLowerCase().indexOf(q) === -1 && it.code.toLowerCase().indexOf(q) === -1) return false;
@@ -316,8 +325,9 @@ function render() {
   } else {
     tb.innerHTML = slice.map(function (it) {
       var pct = Math.min(100, (it.qty / Math.max(5, Math.min(maxQty, 50))) * 100);
-      var barCls = it.qty >= 5 ? 'ok' : it.qty >= 1 ? 'low' : 'out';
-      var areas = it.areas.size ? Array.from(it.areas).slice(0, 2).join(', ') + (it.areas.size > 2 ? ' +' + (it.areas.size - 2) : '') : '—';
+      var barCls = it.qty >= 5 ? 'ok' : it.qty > 0 ? 'low' : 'out';
+      var aSet = state.areaMap.get(it.code);
+      var areas = aSet && aSet.size ? Array.from(aSet).slice(0, 2).join(', ') + (aSet.size > 2 ? ' +' + (aSet.size - 2) : '') : '—';
       return '<tr>' +
         '<td class="desc">' + esc(it.desc) + '</td>' +
         '<td class="code" data-code="' + esc(it.code) + '" title="Click to copy item code">' + esc(it.code) + '</td>' +
@@ -439,21 +449,31 @@ function fallbackCopy(text, done) {
   document.body.removeChild(ta);
 }
 
-/* ---------- boot ---------- */
+/* ---------- boot: snapshot first (fast, never blank), then live in background ---------- */
 function boot(isRefresh) {
-  loadLive()
-    .catch(function () { return loadSnapshot(); })
-    .then(function () {
-      setLivePill();
-      state.page = 1;
-      render();
-      if (!isRefresh) loadTabMembership();
-    })
-    .catch(function () {
+  var settled = 0;
+  function bothDone() {
+    settled++;
+    if (settled < 2) return;
+    if (!state.items.length) {
       document.getElementById('tbody').innerHTML =
         '<tr class="empty-row"><td colspan="7">Could not load the sheet or the cached snapshot. Please check your connection and refresh.</td></tr>';
       document.getElementById('liveText').textContent = 'Offline — could not load';
-    });
+    }
+  }
+  // 1. Snapshot first — renders in ~1s so the page is never blank, and the
+  //    equipment-area loading starts right away instead of waiting on live.
+  loadSnapshot().then(function () {
+    setLivePill(); state.page = 1; render();
+    if (!isRefresh) loadTabMembership();
+  }).catch(function () { /* snapshot unavailable; live may still work */ })
+    .then(bothDone);
+  // 2. Live in the background — when it arrives, swap in the fresh numbers
+  //    and flip the pill to "Live". The area map survives the swap.
+  loadLive().then(function () {
+    setLivePill(); state.page = 1; render();
+  }).catch(function () { /* live unavailable; keep the snapshot */ })
+    .then(bothDone);
 }
 bind();
 boot(false);
