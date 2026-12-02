@@ -33,7 +33,7 @@
   <section class="hero">
     <div>
       <h1>Rolling Mill — Electrical Spares</h1>
-      <p class="hero-sub">One master list for every electrical spare in the rolling mill. Stock, locator and PR status — live from the Google Sheet. This page only reads the sheet; it never changes it.</p>
+      <p class="hero-sub">One master list for every electrical spare in the rolling mill — every equipment tab of the master sheet, except the store's mixed Chart. Stock, locator and PR status — live from the Google Sheet. This page only reads the sheet; it never changes it.</p>
     </div>
     <div class="hero-actions">
       <a class="btn btn-gold" href="Chart_of_Inventory_CLEANED_02Dec2026.xlsx" download>Download cleaned Chart (Excel)</a>
@@ -73,13 +73,6 @@
   </section>
 
   <section class="filters" aria-label="Filters">
-    <label class="fld">Category
-      <select id="fCategory">
-        <option value="all">All categories</option>
-        <option>Electrical</option><option>Refractory</option>
-        <option>Mechanical</option><option>Raw Material</option><option>General</option>
-      </select>
-    </label>
     <label class="fld">Equipment area
       <select id="fTab">
         <option value="all">All areas</option>
@@ -118,7 +111,6 @@
           <tr>
             <th data-sort="desc">Description</th>
             <th data-sort="code">Item code</th>
-            <th data-sort="cat">Category</th>
             <th data-sort="qty" class="num">On hand</th>
             <th>Locator</th>
             <th>Area</th>
@@ -126,7 +118,7 @@
           </tr>
         </thead>
         <tbody id="tbody">
-          <tr class="loading-row"><td colspan="7">Loading the master list…</td></tr>
+          <tr class="loading-row"><td colspan="6">Loading the master list…</td></tr>
         </tbody>
       </table>
     </div>
@@ -135,13 +127,16 @@
 
   <section class="notes">
     <div class="note">
-      <strong>How stock is counted.</strong> The Chart of Inventory lists the same item code once per store location. This page adds those rows together, so the quantity shown is the true total across all locations, and every locator is listed.
+      <strong>What this list is.</strong> Only the 25 equipment tabs of the master sheet — PT Motors, PT Drives, Crane Spares, General Spares and the rest. The store's <em>Chart of Inventory</em> is NOT listed here: it mixes in refractory, raw material, mechanical and general items (welding electrodes, bricks, ramming machines), so it is used only to look up stock and locators.
+    </div>
+    <div class="note">
+      <strong>How stock is counted.</strong> The Chart lists the same item code once per store location. This page adds those rows together, so the quantity shown is the true total across all locations, and every locator is listed. An item that sits in several equipment tabs appears once under each tab.
     </div>
     <div class="note">
       <strong>How PR status is decided.</strong> Quantity 5 or more = <em>Stock OK</em>. Below 5, the item is looked up in the PR sheet: “Approved &amp; Received” = <em>PR Done</em>, “Approved &amp; Pending” = <em>PR Pending</em>, otherwise <em>PR Needed</em>.
     </div>
     <div class="note">
-      <strong>Daily update.</strong> The store’s Chart is pasted into the sheet every day — keep pasting it as usual. This site merges duplicate rows automatically, so you always see one row per item with the total quantity. The <a href="Chart_of_Inventory_CLEANED_02Dec2026.xlsx" download>cleaned Chart (Excel)</a> is a reference copy only — do not paste it into the sheet.
+      <strong>Daily update.</strong> The store’s Chart is pasted into the sheet every day — keep pasting it as usual. This site reads the new numbers automatically. The <a href="Chart_of_Inventory_CLEANED_02Dec2026.xlsx" download>cleaned Chart (Excel)</a> is a reference copy only — do not paste it into the sheet.
     </div>
   </section>
 </main>
