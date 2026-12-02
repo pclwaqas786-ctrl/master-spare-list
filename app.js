@@ -171,13 +171,15 @@ function loadSnapshot() {
     if (!res.ok) throw new Error('snapshot missing');
     return res.json();
   }).then(function (snap) {
-    var prMap = new Map(); // snapshot has no PR map; statuses recomputed below as PR Needed unless qty>=5
     var items = (snap.rows || []).map(function (r) {
       var qty = num(r[2]);
+      // r[5] is the PR status captured at snapshot time (from the live PR sheet).
+      // Fall back to the qty rule only for old snapshots without it.
+      var status = r[5] || (qty >= 5 ? 'Stock OK' : 'PR Needed');
       return {
         code: String(r[0]), desc: String(r[1] || ''), qty: qty,
         loc: String(r[3] || ''), cat: String(r[4] || 'General'),
-        status: qty >= 5 ? 'Stock OK' : 'PR Needed', areas: new Set()
+        status: status, areas: new Set()
       };
     });
     state.items = items;
