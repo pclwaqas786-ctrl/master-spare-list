@@ -88,6 +88,17 @@ td.area{font-size:12.5px;color:var(--muted);max-width:170px}
 .badge.needed{background:var(--red-bg);color:var(--red)}
 .badge.done{background:var(--blue-bg);color:var(--blue)}
 .badge.pending{background:var(--amber-bg);color:var(--amber)}
+
+/* ---- spares table: fit a 1024px plant PC, no side-scroll needed ----
+   Same fix as the portal: let the long item code + locator wrap, tighten
+   padding, and cap the table height so its scrollbars stay on screen. */
+table#tbl{min-width:0}
+#tbl td.code{white-space:normal;word-break:break-all}
+#tbl td.loc{word-break:break-all}
+#tbl td,#tbl th{padding:8px}
+#tbl .qty-bar{width:40px}
+#tbl .qty-num{min-width:36px}
+.sp-table-wrap{max-height:calc(100vh - 230px);overflow:auto}
 .loading-row td{text-align:center;color:var(--muted);padding:28px}
 .empty-row td{text-align:center;color:var(--muted);padding:28px}
 .pager{display:flex;align-items:center;gap:6px;justify-content:center;padding:13px;flex-wrap:wrap}
